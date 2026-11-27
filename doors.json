@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Rogierplein",
+    "lat": 50.8553, "lng": 4.3583, "radius": 90, "minuten": 13,
+    "raadsel": "Zoek een gigantisch rond dak zonder huis eronder. Het lijkt op een vliegende schotel die midden op een plein is geland. Onder het dak verdwijnen mensen de grond in, naar de metro.",
+    "hints": ["Loop weg van het kanaal, richting de hoge kantoortorens in het zuidoosten.", "Het plein is genoemd naar Charles Rogier, de eerste premier van België. Er is een metrostation met dezelfde naam."],
+    "nood": "Rogierplein, 1210 Brussel",
+    "opdracht": "Ga met z'n achten onder het ronde dak staan en doe alsof de ufo jullie komt ontvoeren."
+  },
+  {
+    "name": "Kruidtuin (Botanique)",
+    "lat": 50.8545, "lng": 4.3661, "radius": 90, "minuten": 7,
+    "raadsel": "Zoek een lang glazen paleis met een koepel in het midden. Vroeger woonden hier tropische planten, nu speelt er muziek. Ervoor loopt een tuin in trappen naar beneden.",
+    "hints": ["Loop oostwaarts, licht bergop. Het glas zie je al van ver.", "De Franse naam klinkt als een biologieles. Er is een metrostation met dezelfde naam."],
+    "nood": "Koningsstraat 236, 1210 Brussel",
+    "opdracht": "Groepsfoto voor de glazen gevel. Iedereen doet alsof hij een kerstboom is."
+  },
+  {
+    "name": "Belgisch Stripcentrum",
+    "lat": 50.8511, "lng": 4.3597, "radius": 70, "minuten": 8,
+    "raadsel": "Zoek een sierlijk wit warenhuis uit 1906, met veel glas en ijzeren krullen, ontworpen door de beroemdste art-nouveau-architect van Brussel. Nu wonen er duizenden stripfiguren.",
+    "hints": ["Volg de lange Koningsstraat richting het centrum. Halverwege ga je links een trap af.", "De straat heet Zandstraat. Binnen staat een rood-wit geblokte maanraket."],
+    "nood": "Zandstraat 20, 1000 Brussel",
+    "opdracht": "Groepsfoto bij de ingang alsof jullie in een stripverhaal staan: iedereen bevroren in een actiepose."
+  },
+  {
+    "name": "Congreskolom",
+    "lat": 50.8506, "lng": 4.3628, "radius": 70, "minuten": 3,
+    "raadsel": "Zoek een stenen zuil van bijna 50 meter hoog met een koning bovenop. Aan de voet brandt een vlam die nooit uitgaat, en twee bronzen leeuwen houden de wacht.",
+    "hints": ["Ga terug omhoog naar de Koningsstraat en loop een klein stukje naar het noorden.", "Het plein is genoemd naar de vergadering die in 1831 de Belgische grondwet schreef."],
+    "nood": "Congresplein, 1000 Brussel",
+    "opdracht": "Foto met de hele groep in een rij, de kleinste vooraan en de langste achteraan, zodat jullie samen ook een kolom zijn."
+  },
+  {
+    "name": "Sint-Goedelekathedraal",
+    "lat": 50.8478, "lng": 4.3600, "radius": 90, "minuten": 5,
+    "raadsel": "Zoek een grote witte kerk met twee vierkante torens, op een heuvel boven het centraal station. Hier trouwde de huidige koning van België.",
+    "hints": ["Loop zuidwaarts en een beetje heuvelaf. Je ziet de twee torens boven de daken uitsteken.", "De kerk is genoemd naar twee heiligen: Michiel, die een draak versloeg, en Goedele."],
+    "nood": "Sint-Goedeleplein, 1000 Brussel",
+    "opdracht": "Zing samen het eerste couplet van een kerstlied op de trappen. Filmen mag ook."
+  },
+  {
+    "name": "Koninklijke Sint-Hubertusgalerijen",
+    "lat": 50.8479, "lng": 4.3548, "radius": 90, "minuten": 5,
+    "raadsel": "Zoek een overdekte winkelstraat met een glazen dak, al sinds 1847. Binnen ruikt het naar chocolade.",
+    "hints": ["Loop verder heuvelaf naar het westen, de oude binnenstad in.", "De galerij bestaat uit drie delen: van de Koning, van de Koningin en van de Prinsen."],
+    "nood": "Ingang Koningsgalerij, aan de Grasmarkt, 1000 Brussel",
+    "opdracht": "Loop de hele galerij door als een kerstparade, achter elkaar, met één persoon die Jingle Bells zingt."
+  },
+  {
+    "name": "À la Mort Subite",
+    "lat": 50.84861, "lng": 4.35611, "radius": 60, "minuten": 2,
+    "raadsel": "Zoek een café uit 1928 met spiegels aan de muren en lange houten banken. Bankbedienden dobbelden hier vroeger, en het laatste potje heette een plotselinge dood. Nu is het jullie beurt.",
+    "hints": ["Het ligt vlak naast de glazen galerij, nog geen 2 minuten lopen.", "Het café draagt dezelfde naam als een bekend Brussels fruitbier."],
+    "nood": "Warmoesberg 7, 1000 Brussel",
+    "opdracht": "Bestel een Belgisch bier dat je nog nooit gedronken hebt en proost op de foto. Max 20 minuten. Openstaande rondjes mogen hier ook."
+  },
+  {
+    "name": "Jeanneke Pis",
+    "lat": 50.8483, "lng": 4.3542, "radius": 60, "minuten": 3,
+    "raadsel": "Brussel heeft een beroemd plassend jongetje, maar wist je dat hij ook een zusje heeft? Zij zit gehurkt achter tralies, aan het eind van een doodlopend steegje.",
+    "hints": ["Zoek het café met een roze olifant als logo. Zij zit er recht tegenover.", "Het steegje heet Getrouwheidsgang en begint bij de Beenhouwersstraat, de straat vol restaurants."],
+    "nood": "Getrouwheidsgang 10, 1000 Brussel",
+    "opdracht": "Kerstfoto voor de tralies. Iedereen kijkt zo onschuldig mogelijk."
+  },
+  {
+    "name": "Kuifje-muur",
+    "lat": 50.8456, "lng": 4.3503, "radius": 60, "minuten": 6,
+    "raadsel": "Op een gevel rennen een jonge reporter met een kuif, zijn witte hond en een mopperende kapitein al jaren de trap af, zonder ooit beneden te komen.",
+    "hints": ["Steek het grote, gouden plein met het stadhuis over en loop zuidwaarts.", "De straat heet Stoofstraat. Kijk omhoog naar de gevels."],
+    "nood": "Stoofstraat 37, 1000 Brussel",
+    "opdracht": "Speel de muurschildering na, met dezelfde houding als de figuren."
+  },
+  {
+    "name": "Manneken Pis",
+    "lat": 50.84498, "lng": 4.34999, "radius": 60, "minuten": 2,
+    "raadsel": "Nu de broer van het meisje achter de tralies. Hij is maar 55 centimeter groot, maar heeft meer dan duizend kostuums. Volg de mensen met camera's.",
+    "hints": ["Hij staat een paar huizen verder in dezelfde straat.", "Op de hoek van de Stoofstraat en de Eikstraat, bij de wafelkraampjes."],
+    "nood": "Eikstraat 31, 1000 Brussel",
+    "opdracht": "Kerstmutsen op en poseer met z'n achten precies zoals hij. Hij moet op de foto staan."
+  },
+  {
+    "name": "Zinneke Pis",
+    "lat": 50.84878, "lng": 4.34564, "radius": 60, "minuten": 7,
+    "raadsel": "Het laatste familielid heeft vier poten en doet het tegen een paaltje. Zoek de bronzen hond.",
+    "hints": ["Loop noordwestwaarts, richting het grote gebouw met zuilen waar vroeger de beurs zat.", "Achter de Beurs, op de hoek van de Kartuizersstraat en de Oude Graanmarkt."],
+    "nood": "Hoek Kartuizersstraat / Oude Graanmarkt, 1000 Brussel",
+    "opdracht": "Doe zijn pose na: één been omhoog. Iedereen."
+  },
+  {
+    "name": "De wafelworkshop",
+    "lat": 50.8466, "lng": 4.3484, "radius": 60, "minuten": 4,
+    "raadsel": "Jullie tocht eindigt waar het naar boter en suiker ruikt. Zoek een grote glazen deur met een groen kozijn, in de straat van de lakenvolders.",
+    "hints": ["Minder dan 5 minuten lopen, zuidwaarts.", "De straat heet Voldersstraat. Zoek huisnummer 30."],
+    "nood": "Voldersstraat 30, 1000 Brussel",
+    "opdracht": "Welkom! Bel aan en duw de deur open. Hier wacht de wafelworkshop, en de eindafrekening van de rondjes."
+  }
+]

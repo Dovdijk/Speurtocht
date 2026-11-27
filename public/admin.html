@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kerstspeurtocht beheer</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0E2A20;--pine:#1F4D3A;--red:#9E1B1F;--gold:#E8B33C;--cream:#FBF6EC;--ink:#2A1A14;--muted:#6B5A4A;--line:#E6DCC8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px}
+header{background:var(--night);color:#FFF6E6;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:24px}
+h2{margin:0 0 8px;font-family:'DM Serif Display',Georgia,serif;font-weight:400;font-size:20px;color:var(--red)}
+main{max-width:980px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+section{background:#fff;border-radius:14px;padding:14px;border:1px solid var(--line);min-width:0}
+.wide{grid-column:1/-1}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.kpi b{display:block;font-family:'DM Serif Display',Georgia,serif;font-size:28px;font-weight:400;color:var(--red)}
+.kpi span{font-size:12px;color:var(--muted)}
+button{font:inherit;font-weight:600;border-radius:10px;border:2px solid var(--pine);background:#fff;color:var(--pine);min-height:40px;padding:0 12px;cursor:pointer}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.alert{background:#FCE4E4;border:2px solid var(--red);border-radius:10px;padding:10px;margin-bottom:8px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.photos figure{margin:0}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.photos figcaption{font-size:11px;color:var(--muted)}
+input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px;width:100%}
+label{font-size:12px;color:var(--muted)}
+.login{max-width:360px;margin:60px auto;background:#fff;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.muted{color:var(--muted)}
+#livewrap{max-width:980px;margin:16px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+#livewrap[hidden]{display:none}
+#map{height:460px;border-radius:14px;border:1px solid var(--line);grid-column:span 2;min-width:0}
+@media (max-width:700px){#map{grid-column:auto;height:380px}}
+.target b{font-family:'DM Serif Display',Georgia,serif;font-size:22px;font-weight:400;color:var(--red);display:block}
+.pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700}
+.pill.ok{background:#E3F1E7;color:#1F4D3A}.pill.old{background:#FCE4E4;color:#9E1B1F}
+.leaflet-container a{color:var(--pine)}
+</style>
+</head>
+<body>
+<header><h1>Kerstspeurtocht · beheer</h1><span id="updated" class="muted" style="color:#E8C873"></span></header>
+<div id="livewrap" hidden>
+  <div id="map" role="region" aria-label="Live kaart"></div>
+  <section id="target" class="target"></section>
+  <section id="players"></section>
+</div>
+<div id="root"></div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script>
+(function(){
+  const root=document.getElementById('root');
+  let key='';try{key=localStorage.getItem('adminKey')||'';}catch(e){}
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const t=iso=>iso?new Date(iso).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'-';
+  const maps=(lat,lng)=>'https://www.google.com/maps?q='+lat+','+lng;
+
+  let map=null,layers=null,fitted=false;
+  const ago=iso=>{const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?'zojuist':m+' min geleden';};
+  function dist(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180;const h=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)));}
+  function pin(color,label,size){return L.divIcon({className:'',iconSize:[size,size],iconAnchor:[size/2,size/2],html:`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:3px solid #fff;box-shadow:0 1px 4px #0006;color:#fff;font:700 12px Inter,sans-serif;display:flex;align-items:center;justify-content:center">${label}</div>`});}
+  function renderLive(data){
+    if(!window.L)return;
+    const {state:s,doors,live,trail}=data;
+    document.getElementById('livewrap').hidden=false;
+    if(!map){map=L.map('map',{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);layers=L.layerGroup().addTo(map);}
+    layers.clearLayers();
+    const cur=s.phase==='done'?null:(s.phase==='task'?s.found-1:s.found);
+    L.polyline(doors.map(d=>[d.lat,d.lng]),{color:'#9E1B1F',weight:2,opacity:.35,dashArray:'4 6'}).addTo(layers);
+    doors.forEach((d,i)=>{
+      const done=i<s.found, isCur=i===cur;
+      if(isCur)L.circle([d.lat,d.lng],{radius:d.radius,color:'#E8B33C',fillOpacity:.15}).addTo(layers);
+      L.marker([d.lat,d.lng],{icon:pin(isCur?'#E8B33C':done?'#1F4D3A':'#9A8F80',done?'✓':(i+1),isCur?30:22),zIndexOffset:isCur?500:0})
+        .bindPopup(`<b>${i+1}. ${esc(d.name)}</b><br>${esc(d.nood)}`).addTo(layers);
+    });
+    if(trail.length>1)L.polyline(trail.map(t=>[t.lat,t.lng]),{color:'#1F4D3A',weight:3,opacity:.6}).addTo(layers);
+    const pts=[];
+    live.forEach(pl=>{
+      const old=(Date.now()-Date.parse(pl.at))>3*60000;
+      L.marker([pl.lat,pl.lng],{icon:pin(old?'#9A8F80':'#9E1B1F',esc(pl.name.slice(0,1).toUpperCase()),26),zIndexOffset:1000})
+        .bindPopup(`<b>${esc(pl.name)}</b><br>${ago(pl.at)}${pl.acc?' · ±'+Math.round(pl.acc)+' m':''}`).addTo(layers);
+      pts.push([pl.lat,pl.lng]);
+    });
+    if(!fitted){const all=pts.concat(doors.map(d=>[d.lat,d.lng]));map.fitBounds(all,{padding:[30,30]});fitted=true;}
+    const tgt=document.getElementById('target');
+    if(cur==null){tgt.innerHTML='<h2>Klaar</h2><p class="muted">De groep is bij de eindbestemming.</p>';}
+    else{
+      const d=doors[cur];
+      const near=live.map(pl=>({pl,m:dist(pl.lat,pl.lng,d.lat,d.lng)})).sort((a,b)=>a.m-b.m)[0];
+      tgt.innerHTML=`<h2>${s.phase==='task'?'Opdracht bij':'Ze zoeken nu'}</h2><b>Deur ${cur+1} · ${esc(d.name)}</b>
+        <p>${esc(d.nood)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.nood)}" target="_blank" rel="noopener">Google Maps</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}&travelmode=walking" target="_blank" rel="noopener">Route erheen</a></p>
+        ${near?`<p>Dichtstbijzijnde speler: <b style="display:inline;font-size:18px">${near.m} m</b> (${esc(near.pl.name)})</p>`:'<p class="muted">Nog geen live locatie ontvangen.</p>'}
+        <p class="muted">Raadsel: ${esc(d.raadsel)}</p>`;
+    }
+    const pl=document.getElementById('players');
+    pl.innerHTML='<h2>Spelers</h2>'+(live.length?'<table><tr><th>Naam</th><th>Laatst</th><th>Kaart</th></tr>'+live.sort((a,b)=>a.name.localeCompare(b.name)).map(p=>{const old=(Date.now()-Date.parse(p.at))>3*60000;return `<tr><td>${esc(p.name)}</td><td><span class="pill ${old?'old':'ok'}">${ago(p.at)}</span></td><td><a href="${maps(p.lat,p.lng)}" target="_blank" rel="noopener">open</a></td></tr>`;}).join('')+'</table>':'<p class="muted">Nog niemand gedeeld. Zodra de spelers de app openen en hun naam invullen, verschijnen ze hier.</p>');
+  }
+  function login(err){root.innerHTML='<form class="login" id="f"><h2>Beheercode</h2>'+(err?'<div class="alert">'+esc(err)+'</div>':'')+'<label for="k">Code</label><input id="k" type="password" autocomplete="current-password"><button class="red" type="submit">Inloggen</button></form>';
+    document.getElementById('f').onsubmit=e=>{e.preventDefault();key=document.getElementById('k').value;try{localStorage.setItem('adminKey',key);}catch(x){}load();};}
+
+  async function call(action,body){
+    const r=await fetch('/api/admin/'+action,{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':key},body:JSON.stringify(body||{})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)alertBox(j.error||'Mislukt');load();
+  }
+  function alertBox(m){const d=document.createElement('div');d.className='alert';d.textContent=m;root.prepend(d);setTimeout(()=>d.remove(),4000);}
+
+  async function load(){
+    if(!key)return login();
+    const r=await fetch('/api/admin',{headers:{'x-admin-key':key}});
+    if(r.status===401)return login('Verkeerde code.');
+    const data=await r.json();const {state:s,public:p,doors}=data;
+    try{renderLive(data);}catch(e){console.error(e);}
+    document.getElementById('updated').textContent='Bijgewerkt '+t(new Date().toISOString());
+    const help=s.helpRequests.filter(h=>!h.handled);
+    const phaseTxt={riddle:'zoekt deur '+(s.found+1),task:'doet opdracht bij deur '+s.found,done:'binnen bij de eindbestemming'}[s.phase];
+    const last=s.attempts.slice(-8).reverse();
+    root.innerHTML=`<main>
+      <section class="wide">
+        ${help.length?`<div class="alert"><b>Hulpverzoek bij deur ${help[0].door+1}</b> om ${t(help[0].at)}${help[0].lat?` · <a href="${maps(help[0].lat,help[0].lng)}" target="_blank" rel="noopener">waar zijn ze?</a>`:''}<div class="row"><button class="red" data-a="force">Deur ${s.found+1} openen</button><button data-a="help-done">Negeren</button></div></div>`:''}
+        <h2>Nu: groep ${esc(phaseTxt)}</h2>
+        <div class="kpi"><div><b>${s.found}/${doors.length}</b><span>deuren</span></div><div><b>${Object.values(s.hints).reduce((a,b)=>a+b,0)}</b><span>hints</span></div><div><b>${s.roundsOwed}</b><span>rondjes verdiend</span></div><div><b>${s.roundsOwed-s.roundsPaid}</b><span>rondjes open</span></div></div>
+        <div class="row">
+          ${s.phase==='riddle'?`<button class="red" data-a="force">Deur ${s.found+1} handmatig openen</button>`:''}
+          ${s.phase==='task'?`<button data-a="skip-task">Opdrachtfoto overslaan</button>`:''}
+          <button data-a="rounds" data-d="1">+1 rondje</button><button data-a="rounds" data-d="-1">-1 rondje</button>
+          <button data-a="back">Eén deur terug</button>
+          <button data-a="reset">Spel resetten</button>
+        </div>
+      </section>
+      <section><h2>Laatste check-in pogingen</h2><div class="scroll"><table><tr><th>Tijd</th><th>Deur</th><th>Afstand</th><th>GPS</th></tr>
+        ${last.map(a=>`<tr><td>${t(a.at)}</td><td>${a.door+1}</td><td><a href="${maps(a.lat,a.lng)}" target="_blank" rel="noopener">${a.dist} m</a></td><td>±${Math.round(a.acc)} m</td></tr>`).join('')||'<tr><td colspan="4" class="muted">Nog geen pogingen</td></tr>'}
+      </table></div></section>
+      <section><h2>Gevonden</h2><div class="scroll"><table><tr><th>Deur</th><th>Tijd</th><th>Hoe</th></tr>
+        ${s.checkins.map(c=>`<tr><td>${c.door+1}. ${esc(doors[c.door].name)}</td><td>${t(c.at)}</td><td>${c.forced?'handmatig':(c.dist!=null?c.dist+' m':'')}</td></tr>`).join('')||'<tr><td colspan="3" class="muted">Nog niets gevonden</td></tr>'}
+      </table></div></section>
+      <section class="wide"><h2>Foto's</h2><div class="photos">
+        ${s.photos.slice().reverse().map(f=>`<figure><a href="/uploads/${f.file}?key=${encodeURIComponent(key)}" target="_blank" rel="noopener"><img loading="lazy" src="/uploads/${f.file}?key=${encodeURIComponent(key)}" alt="${f.type} deur ${f.door+1}"></a><figcaption>${f.type==='drankje'?'Rondje':'Opdracht deur '+(f.door+1)} · ${t(f.at)}</figcaption></figure>`).join('')||'<p class="muted">Nog geen foto\'s</p>'}
+      </div></section>
+      <section class="wide"><h2>Locaties controleren</h2><p class="muted">Klik op de kaartlink om te checken of de punt goed ligt. Zit hij ernaast? Plak de juiste coördinaten uit Google Maps (rechtsklik op de plek).</p><div class="scroll"><table><tr><th>#</th><th>Locatie</th><th>Punt</th><th>Straal</th><th>Aanpassen (lat, lng)</th></tr>
+        ${doors.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.name)}<br><span class="muted">${esc(d.nood)}</span></td><td><a href="${maps(d.lat,d.lng)}" target="_blank" rel="noopener">${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}</a></td><td>${d.radius} m</td><td><form data-door="${i}" class="coord"><input name="c" aria-label="Coördinaten deur ${i+1}" placeholder="50.84498, 4.34999"><input name="r" aria-label="Straal deur ${i+1}" placeholder="straal (m)" style="margin-top:4px"><button type="submit" style="margin-top:4px">Opslaan</button></form></td></tr>`).join('')}
+      </table></div></section>
+    </main>`;
+    root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+      const a=b.dataset.a;
+      if(a==='reset'&&!confirm('Het hele spel resetten? Check-ins, rondjes en foto-overzicht gaan terug naar nul.'))return;
+      if(a==='force'&&!confirm('Deur '+(s.found+1)+' openen zonder locatiecheck?'))return;
+      call(a,a==='rounds'?{delta:Number(b.dataset.d)}:{});
+    });
+    root.querySelectorAll('form.coord').forEach(f=>f.onsubmit=e=>{e.preventDefault();
+      const parts=f.c.value.split(',').map(x=>parseFloat(x.trim()));
+      if(parts.length<2||!isFinite(parts[0])||!isFinite(parts[1]))return alertBox('Plak coördinaten als: 50.84498, 4.34999');
+      call('coords',{door:Number(f.dataset.door),lat:parts[0],lng:parts[1],radius:Number(f.r.value)||0});});
+  }
+  load();setInterval(()=>{if(key&&!document.querySelector('input:focus'))load();},6000);
+})();
+</script>
+</body>
+</html>
