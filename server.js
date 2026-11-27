@@ -152,7 +152,7 @@ function advance(i, info) {
     state.finishedAt = new Date().toISOString();
     if (endTime() && new Date() > endTime() && !state.latePenalty) { state.latePenalty = true; state.roundsOwed += 1; }
   } else {
-    state.phase = 'task';
+    state.phase = DOORS[i].opdracht ? 'task' : 'riddle'; // zonder opdracht: freebie
   }
   save();
 }
@@ -181,10 +181,13 @@ app.post('/api/help', (req, res) => {
 const upload = multer({
   storage: multer.diskStorage({
     destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(4).toString('hex') + '.jpg')
+    filename: (req, file, cb) => {
+      const ext = /^video\//.test(file.mimetype) ? (path.extname(file.originalname || '').toLowerCase().replace(/[^.a-z0-9]/g, '') || '.mp4') : '.jpg';
+      cb(null, Date.now() + '-' + crypto.randomBytes(4).toString('hex') + ext);
+    }
   }),
-  limits: { fileSize: 15 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, /^image\//.test(file.mimetype))
+  limits: { fileSize: 200 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, /^(image|video)\//.test(file.mimetype))
 });
 
 app.post('/api/photo', upload.single('photo'), (req, res) => {
@@ -197,7 +200,7 @@ app.post('/api/photo', upload.single('photo'), (req, res) => {
     if (state.phase !== 'task') { fs.unlink(req.file.path, () => {}); return res.status(409).json({ error: 'Er is nu geen opdracht open.' }); }
     state.phase = 'riddle';
   }
-  state.photos.push({ file: req.file.filename, type, door: type === 'opdracht' ? state.found - 1 : state.found, at: new Date().toISOString() });
+  state.photos.push({ file: req.file.filename, video: /^video\//.test(req.file.mimetype), type, door: type === 'opdracht' ? state.found - 1 : state.found, at: new Date().toISOString() });
   save();
   res.json(publicState());
 });

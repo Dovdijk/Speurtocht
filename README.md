@@ -41,7 +41,7 @@ De speurtocht start pas als jij in /admin op **Start de speurtocht** drukt. Daar
 - Hint 1 en 2 kosten elk 1 rondje (iedereen 1 drankje), de noodknop met het adres kost 2 rondjes.
 - Per rondje één groepsfoto. Rondjes mogen ook later, in de hotelbar.
 - Na 16:30 binnen? Dan komt er automatisch 1 strafrondje bij.
-- Na elke check-in volgt een kerstopdracht met foto. Pas daarna verschijnt het volgende raadsel.
+- Na elke check-in volgt een kerstopdracht. Een foto of video is verplicht; pas daarna verschijnt het volgende raadsel. Een deur zonder `opdracht` in `doors.json` is een freebie.
 
 ## Teksten aanpassen
 

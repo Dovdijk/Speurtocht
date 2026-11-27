@@ -164,8 +164,8 @@
       <div class="opened"><div class="opened-inner"><div class="label">Deur ${f.number} is open</div><h2>${esc(f.name)}</h2></div></div>
       <div class="card"><div class="label green">Kerstopdracht</div><p style="margin:0;font-size:16px;line-height:1.45">${esc(f.opdracht)}</p></div>
       <div class="spacer"></div>
-      <p class="cost">Deur ${f.number + 1} gaat open zodra de foto binnen is.</p>
-      <button type="button" class="btn red" id="photo" ${busy ? 'disabled' : ''}>${busy ? 'Foto uploaden…' : 'Foto maken en versturen'}</button>
+      <p class="cost">Verplicht: stuur een foto of video van de opdracht. Pas daarna gaat deur ${f.number + 1} open.</p>
+      <button type="button" class="btn red" id="photo" ${busy ? 'disabled' : ''}>${busy ? 'Uploaden… (video kan even duren)' : 'Foto of video versturen'}</button>
     </div>`;
     $('photo').onclick = () => pickPhoto('opdracht');
   }
@@ -180,7 +180,7 @@
       </div>
       <div class="stat"><div><b>${S.roundsOwed}</b><span>verdiend</span></div><div><b>${S.roundsPaid}</b><span>gedronken</span></div><div><b>${open}</b><span>open</span></div></div>
       <div class="spacer"></div>
-      ${open > 0 ? `<button type="button" class="btn red" id="photo" ${busy ? 'disabled' : ''}>${busy ? 'Foto uploaden…' : 'Rondje gedronken: foto versturen'}</button>` : ''}
+      ${open > 0 ? `<button type="button" class="btn red" id="photo" ${busy ? 'disabled' : ''}>${busy ? 'Foto uploaden…' : 'Rondje gedronken: foto of video versturen'}</button>` : ''}
     </div>`;
     if ($('photo')) $('photo').onclick = () => pickPhoto('drankje');
   }
@@ -195,7 +195,7 @@
       ${S.latePenalty ? '<div class="notice bad">Te laat binnen: er staat 1 strafrondje voor jullie klaar.</div>' : ''}
       <div class="card"><div class="label">Eindafrekening</div><p class="muted">${open > 0 ? 'Per rondje drinkt iedereen een drankje. Stuur van elk rondje een groepsfoto.' : 'Alles is betaald. Proost!'}</p></div>
       <div class="spacer"></div>
-      ${open > 0 ? `<button type="button" class="btn red" id="photo" ${busy ? 'disabled' : ''}>${busy ? 'Foto uploaden…' : 'Rondje gedronken: foto versturen'}</button>` : ''}
+      ${open > 0 ? `<button type="button" class="btn red" id="photo" ${busy ? 'disabled' : ''}>${busy ? 'Foto uploaden…' : 'Rondje gedronken: foto of video versturen'}</button>` : ''}
       <button type="button" class="btn ghost" data-go="kaart">Bekijk de kaart</button>
     </div>`;
     if ($('photo')) $('photo').onclick = () => pickPhoto('drankje');
@@ -250,7 +250,7 @@
     try {
       const c = await getPosition();
       const r = await api('/api/checkin', { lat: c.latitude, lng: c.longitude, accuracy: c.accuracy });
-      if (r.ok) { S = r.state; current = 'opdracht'; if (S.phase === 'done') current = 'einde'; toast('Deur ' + S.found + ' gaat open!'); }
+      if (r.ok) { S = r.state; current = 'opdracht'; if (S.phase === 'done') current = 'einde'; if (S.phase === 'riddle') { current = 'kaart'; toast('Deur ' + S.found + ' is een freebie: geen opdracht!'); } else toast('Deur ' + S.found + ' gaat open!'); }
       else if (r.reason === 'accuracy') message = { text: 'Jullie locatie is nog te onnauwkeurig. Ga even buiten staan en probeer het over een paar seconden opnieuw.', bad: true };
       else message = { text: 'Nog niet goed. Dit deurtje zit hier niet.', bad: true };
     } catch (e) { message = { text: e.message, bad: true }; }
@@ -270,8 +270,9 @@
     const f = $('file').files[0]; if (!f) return;
     busy = true; render();
     try {
-      const blob = await shrink(f);
-      const fd = new FormData(); fd.append('type', photoType); fd.append('photo', blob, 'foto.jpg');
+      const isVideo = /^video\//.test(f.type);
+      const blob = isVideo ? f : await shrink(f);
+      const fd = new FormData(); fd.append('type', photoType); fd.append('photo', blob, isVideo ? (f.name || 'video.mp4') : 'foto.jpg');
       const r = await fetch('/api/photo', { method: 'POST', body: fd });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Uploaden mislukt. Probeer opnieuw.');
