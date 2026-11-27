@@ -47,6 +47,7 @@ label{font-size:12px;color:var(--muted)}
 </head>
 <body>
 <header><h1>Kerstspeurtocht · beheer</h1><span id="updated" class="muted" style="color:#E8C873"></span></header>
+<div id="startbar" style="max-width:980px;margin:16px auto 0;padding:0 16px"></div>
 <div id="livewrap" hidden>
   <div id="map" role="region" aria-label="Live kaart"></div>
   <section id="target" class="target"></section>
@@ -121,10 +122,11 @@ label{font-size:12px;color:var(--muted)}
     const help=s.helpRequests.filter(h=>!h.handled);
     const phaseTxt={riddle:'zoekt deur '+(s.found+1),task:'doet opdracht bij deur '+s.found,done:'binnen bij de eindbestemming'}[s.phase];
     const last=s.attempts.slice(-8).reverse();
+    document.getElementById('startbar').innerHTML=`${!s.startedAt?`<div class="alert" style="background:#FFF3D6;border-color:#E8B33C"><h2 style="margin-top:0">De speurtocht is nog niet gestart</h2><p>Spelers zien een wachtscherm. Druk op start als iedereen klaar is: dan verschijnt het eerste raadsel en begint de klok.</p><form id="startform" class="row" style="align-items:flex-end"><div><label for="mins">Speelduur (minuten)</label><input id="mins" type="number" min="10" max="600" value="${s.durationMin||data.defaultMinutes}" style="width:110px"></div><button class="red" type="submit">Start de speurtocht</button></form></div>`:`<p class="muted">Gestart om ${t(s.startedAt)} · eindtijd ${t(p.endTime)} <button data-a="extend" data-m="10">+10 min</button> <button data-a="extend" data-m="-10">-10 min</button></p>`}`;
     root.innerHTML=`<main>
       <section class="wide">
         ${help.length?`<div class="alert"><b>Hulpverzoek bij deur ${help[0].door+1}</b> om ${t(help[0].at)}${help[0].lat?` · <a href="${maps(help[0].lat,help[0].lng)}" target="_blank" rel="noopener">waar zijn ze?</a>`:''}<div class="row"><button class="red" data-a="force">Deur ${s.found+1} openen</button><button data-a="help-done">Negeren</button></div></div>`:''}
-        <h2>Nu: groep ${esc(phaseTxt)}</h2>
+                <h2>Nu: groep ${esc(s.startedAt?phaseTxt:'wacht op de start')}</h2>
         <div class="kpi"><div><b>${s.found}/${doors.length}</b><span>deuren</span></div><div><b>${Object.values(s.hints).reduce((a,b)=>a+b,0)}</b><span>hints</span></div><div><b>${s.roundsOwed}</b><span>rondjes verdiend</span></div><div><b>${s.roundsOwed-s.roundsPaid}</b><span>rondjes open</span></div></div>
         <div class="row">
           ${s.phase==='riddle'?`<button class="red" data-a="force">Deur ${s.found+1} handmatig openen</button>`:''}
@@ -147,12 +149,13 @@ label{font-size:12px;color:var(--muted)}
         ${doors.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.name)}<br><span class="muted">${esc(d.nood)}</span></td><td><a href="${maps(d.lat,d.lng)}" target="_blank" rel="noopener">${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}</a></td><td>${d.radius} m</td><td><form data-door="${i}" class="coord"><input name="c" aria-label="Coördinaten deur ${i+1}" placeholder="50.84498, 4.34999"><input name="r" aria-label="Straal deur ${i+1}" placeholder="straal (m)" style="margin-top:4px"><button type="submit" style="margin-top:4px">Opslaan</button></form></td></tr>`).join('')}
       </table></div></section>
     </main>`;
-    root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
       const a=b.dataset.a;
       if(a==='reset'&&!confirm('Het hele spel resetten? Check-ins, rondjes en foto-overzicht gaan terug naar nul.'))return;
       if(a==='force'&&!confirm('Deur '+(s.found+1)+' openen zonder locatiecheck?'))return;
-      call(a,a==='rounds'?{delta:Number(b.dataset.d)}:{});
+      call(a,a==='rounds'?{delta:Number(b.dataset.d)}:a==='extend'?{minutes:Number(b.dataset.m)}:{});
     });
+    const sf=document.getElementById('startform');if(sf&&!sf.dataset.bound){sf.dataset.bound=1;}if(sf)sf.onsubmit=e=>{e.preventDefault();if(!confirm('De speurtocht nu starten? De klok gaat lopen.'))return;call('start',{minutes:Number(document.getElementById('mins').value)});};
     root.querySelectorAll('form.coord').forEach(f=>f.onsubmit=e=>{e.preventDefault();
       const parts=f.c.value.split(',').map(x=>parseFloat(x.trim()));
       if(parts.length<2||!isFinite(parts[0])||!isFinite(parts[1]))return alertBox('Plak coördinaten als: 50.84498, 4.34999');

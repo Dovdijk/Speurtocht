@@ -10,8 +10,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const ADMIN_KEY = process.env.ADMIN_KEY || 'kerstman';
-const START_TIME = new Date(process.env.START_TIME || '2026-11-28T14:00:00+01:00');
-const END_TIME = new Date(process.env.END_TIME || '2026-11-28T16:30:00+01:00');
+const DEFAULT_MINUTES = Number(process.env.DURATION_MIN) || 150; // standaard speelduur na de start
 const MAX_ACCURACY = 120; // meter: slechtere GPS-meting wordt geweigerd
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -35,7 +34,9 @@ function freshState() {
     helpRequests: [],
     photos: [],
     coordOverrides: {},
-    finishedAt: null
+    finishedAt: null,
+    startedAt: null,
+    durationMin: DEFAULT_MINUTES
   };
 }
 let state;
@@ -58,6 +59,8 @@ function distance(lat1, lng1, lat2, lng2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
+function endTime() { return state.startedAt ? new Date(Date.parse(state.startedAt) + state.durationMin * 60000) : null; }
+function notStarted(res) { if (state.startedAt) return false; res.status(409).json({ error: 'De speurtocht is nog niet gestart.' }); return true; }
 function hintCost(level) { return level === 2 ? 2 : 1; } // level 0,1 = hint, 2 = noodknop
 
 /* Wat de spelers zien. Toekomstige locaties en coördinaten gaan nooit naar de telefoon. */
@@ -72,12 +75,13 @@ function publicState() {
     roundsOwed: state.roundsOwed,
     roundsPaid: state.roundsPaid,
     latePenalty: state.latePenalty,
-    startTime: START_TIME.toISOString(),
-    endTime: END_TIME.toISOString(),
+    started: !!state.startedAt,
+    startTime: state.startedAt,
+    endTime: state.startedAt ? endTime().toISOString() : null,
     now: new Date().toISOString(),
     helpPending: state.helpRequests.some(h => h.door === i && !h.handled)
   };
-  if (state.phase === 'riddle' && i < TOTAL) {
+  if (state.startedAt && state.phase === 'riddle' && i < TOTAL) {
     const d = DOORS[i];
     const level = state.hints[i] || 0;
     out.door = {
@@ -111,6 +115,7 @@ app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', '
 app.get('/api/state', (req, res) => res.json(publicState()));
 
 app.post('/api/hint', (req, res) => {
+  if (notStarted(res)) return;
   const i = state.found;
   if (state.phase !== 'riddle' || i >= TOTAL) return res.status(409).json({ error: 'Er is nu geen raadsel open.' });
   const level = state.hints[i] || 0;
@@ -123,6 +128,7 @@ app.post('/api/hint', (req, res) => {
 });
 
 app.post('/api/checkin', (req, res) => {
+  if (notStarted(res)) return;
   const i = state.found;
   if (state.phase !== 'riddle' || i >= TOTAL) return res.status(409).json({ error: 'Inchecken kan nu niet.' });
   const lat = Number(req.body.lat), lng = Number(req.body.lng), acc = Number(req.body.accuracy) || 999;
@@ -144,7 +150,7 @@ function advance(i, info) {
   if (state.found >= TOTAL) {
     state.phase = 'done';
     state.finishedAt = new Date().toISOString();
-    if (new Date() > END_TIME && !state.latePenalty) { state.latePenalty = true; state.roundsOwed += 1; }
+    if (endTime() && new Date() > endTime() && !state.latePenalty) { state.latePenalty = true; state.roundsOwed += 1; }
   } else {
     state.phase = 'task';
   }
@@ -164,6 +170,7 @@ app.post('/api/ping', (req, res) => {
 });
 
 app.post('/api/help', (req, res) => {
+  if (notStarted(res)) return;
   const i = state.found;
   if (state.phase !== 'riddle') return res.status(409).json({ error: 'Niet nodig.' });
   state.helpRequests.push({ door: i, at: new Date().toISOString(), lat: Number(req.body.lat) || null, lng: Number(req.body.lng) || null, handled: false });
@@ -209,6 +216,7 @@ app.get('/api/admin', admin, (req, res) => {
   res.json({
     state,
     public: publicState(),
+    defaultMinutes: DEFAULT_MINUTES,
     doors: DOORS.map((d, i) => { const x = door(i); return { name: d.name, lat: x.lat, lng: x.lng, radius: x.radius, nood: d.nood, raadsel: d.raadsel }; }),
     live: Object.entries(live).map(([id, p]) => Object.assign({ id }, p)),
     trail: trail.slice(-400),
@@ -217,6 +225,15 @@ app.get('/api/admin', admin, (req, res) => {
 });
 app.post('/api/admin/:action', admin, (req, res) => {
   const a = req.params.action, i = state.found;
+  if (a === 'start') {
+    const m = Number(req.body.minutes);
+    if (m >= 10 && m <= 600) state.durationMin = Math.round(m);
+    state.startedAt = new Date().toISOString(); save(); return res.json({ ok: true });
+  }
+  if (a === 'extend') {
+    if (!state.startedAt) return res.status(409).json({ error: 'Nog niet gestart.' });
+    state.durationMin = Math.max(10, state.durationMin + (Number(req.body.minutes) || 0)); save(); return res.json({ ok: true });
+  }
   if (a === 'force' && state.phase === 'riddle' && i < TOTAL) advance(i, { forced: true });
   else if (a === 'skip-task' && state.phase === 'task') { state.phase = 'riddle'; save(); }
   else if (a === 'rounds') { const n = Number(req.body.delta) || 0; state.roundsOwed = Math.max(state.roundsPaid, state.roundsOwed + n); save(); }

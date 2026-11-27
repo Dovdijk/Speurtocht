@@ -12,8 +12,7 @@ Kleine Node-app voor de speurtocht van zaterdag 28 november: kerstkaart, raadsel
 3. Bij **Variables** zet je:
    - `ADMIN_KEY` = een eigen geheime code voor het beheerscherm
    - `DATA_DIR` = `/data`
-   - `START_TIME` = `2026-11-28T14:00:00+01:00`
-   - `END_TIME` = `2026-11-28T16:30:00+01:00`
+   - optioneel `DURATION_MIN` = standaard speelduur in minuten (zonder deze variabele: 150)
 4. Voeg een **Volume** toe en koppel het aan `/data`. Zonder volume ben je bij een herstart de stand en de foto's kwijt.
 5. Bij **Settings → Networking** klik je op **Generate Domain**. Locatie werkt alleen via https, en dat regelt Railway.
 
@@ -22,6 +21,10 @@ Kleine Node-app voor de speurtocht van zaterdag 28 november: kerstkaart, raadsel
 - Open `/admin`, log in met je `ADMIN_KEY` en klik bij elke locatie op de kaartlink. Ligt de punt niet goed? Plak de juiste coördinaten uit Google Maps.
 - Speel het een keer door met de knop "Deur handmatig openen" en klik daarna op **Spel resetten**.
 - Stuur de vrienden de link pas bij de start in Grand Canal. Laat ze locatietoegang toestaan als de browser erom vraagt.
+
+## Starten
+
+De speurtocht start pas als jij in /admin op **Start de speurtocht** drukt. Daarvoor zien de spelers een wachtscherm. Je kiest daar ook de speelduur; daarna kun je met +10 min / -10 min bijsturen. Na de eindtijd komt er automatisch 1 strafrondje bij.
 
 ## Live volgen
 

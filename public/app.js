@@ -74,7 +74,7 @@
     const now = Date.now() + clockOffset, start = Date.parse(S.startTime), end = Date.parse(S.endTime);
     const el = $('timer');
     if (S.phase === 'done') { el.textContent = 'Binnen!'; el.classList.remove('late'); return; }
-    if (now < start) { const d = new Date(start); el.textContent = 'Start ' + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); return; }
+    if (!S.started) { el.textContent = 'Nog niet gestart'; el.classList.remove('late'); return; }
     const left = Math.round((end - now) / 1000);
     if (left < 0) { el.textContent = 'Te laat!'; el.classList.add('late'); return; }
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
@@ -97,7 +97,11 @@
   function renderKaart() {
     const from = shownFound == null ? S.found : Math.min(shownFound, S.found);
     let sheet;
-    if (S.phase === 'done') {
+    if (!S.started) {
+      sheet = `<div class="sheet-row"><div class="big">Bijna beginnen!</div></div>
+        <p class="muted">De organisatie geeft zo het startsignaal. Dan verschijnt hier het eerste raadsel en begint de klok te lopen.</p>
+        <button type="button" class="btn red" disabled>Wachten op de start</button>`;
+    } else if (S.phase === 'done') {
       sheet = `<div class="sheet-row"><div class="big">De eindbestemming is gevonden!</div></div>
         <p class="muted">Alle ${S.total} deurtjes zijn open.</p>
         <button type="button" class="btn red" data-go="einde">Naar de eindafrekening</button>`;
@@ -298,7 +302,7 @@
     try {
       const n = await api('/api/state');
       clockOffset = Date.parse(n.now) - Date.now();
-      const changed = !S || n.found !== S.found || n.phase !== S.phase || n.roundsOwed !== S.roundsOwed || n.roundsPaid !== S.roundsPaid || JSON.stringify(n.door) !== JSON.stringify(S.door) || n.helpPending !== S.helpPending;
+      const changed = !S || n.started !== S.started || n.found !== S.found || n.phase !== S.phase || n.roundsOwed !== S.roundsOwed || n.roundsPaid !== S.roundsPaid || JSON.stringify(n.door) !== JSON.stringify(S.door) || n.helpPending !== S.helpPending;
       const first = !S;
       S = n;
       if (first) { current = S.phase === 'done' ? 'einde' : 'kaart'; render(); }
